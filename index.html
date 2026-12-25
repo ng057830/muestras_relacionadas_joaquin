@@ -1,0 +1,499 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Muestras Relacionadas (Apareadas) · Programa de Estrés (Joaquín)</title>
+  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" crossorigin="anonymous">
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js" crossorigin="anonymous"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" crossorigin="anonymous"></script>
+  <script defer src="script.js"></script>
+</head>
+<body>
+  <div class="container">
+    <!-- ENCABEZADO EDITORIAL -->
+    <header class="app-header">
+      <div class="header-top-row">
+        <div class="brand-badge">
+          <span class="live-dot"></span>
+          <span>Psicología · Laboratorio de Estadística (Joaquín)</span>
+        </div>
+        <div class="census-pill">Población: <strong>N = 50 000</strong> participantes · Diseño antes/después (\(D_i = X_i - Y_i\))</div>
+      </div>
+
+      <h1>Diseño de Dos Muestras Relacionadas (\(\mu_D = \mu_X - \mu_Y\))</h1>
+      <p class="subtitle">
+        Comparamos las puntuaciones de estrés percibido <strong class="c1-txt">antes (\(X_i\))</strong> y <strong class="c2-txt">después (\(Y_i\))</strong> de un programa de gestión del estrés, reduciendo los pares a una única muestra de diferencias <strong>\(D_i = X_i - Y_i\)</strong> con distribución <strong>\(t\) de Student</strong>.
+      </p>
+
+      <nav class="tabs-nav" role="tablist" aria-label="Vistas del laboratorio de muestras relacionadas">
+        <button class="tab-btn active" data-tab="sim" role="tab" aria-selected="true">
+          🧠 1. Simulador (Muestras Apareadas)
+        </button>
+        <button class="tab-btn" data-tab="tdist" role="tab" aria-selected="false">
+          📈 2. Distribución t de Student
+        </button>
+        <button class="tab-btn" data-tab="guide" role="tab" aria-selected="false">
+          ⚖️ 3. Interpretación y Fórmulas
+        </button>
+        <button class="tab-btn" data-tab="classEx" role="tab" aria-selected="false">
+          🎯 4. Ejercicio de Clase (n = 30)
+        </button>
+        <button class="tab-btn" data-tab="pop" role="tab" aria-selected="false">
+          🏛️ 5. Población Real (\(D = X - Y\))
+        </button>
+      </nav>
+    </header>
+
+    <!-- ==========================================
+         VISTA 1: SIMULADOR DE MUESTRAS APAREADAS
+         ========================================== -->
+    <section id="view-sim" class="view active">
+      <!-- MARCADOR SUPERIOR -->
+      <div class="scoreboard" aria-live="polite">
+        <div class="score-card score-hits">
+          <div class="score-label">Aciertos del IC (1 = \(\mu_D\) real dentro)</div>
+          <div class="score-main">
+            <strong id="kpi-ratio">0 / 0</strong>
+            <span class="score-tag" id="kpi-hits-detail">Sin muestras</span>
+          </div>
+        </div>
+
+        <div class="score-card score-coverage">
+          <div class="score-pct-top">
+            <div class="score-label">Cobertura empírica</div>
+            <span class="score-target" id="kpi-target-label">Confianza: 95 %</span>
+          </div>
+          <div class="score-main">
+            <strong id="kpi-pct">— %</strong>
+            <span class="score-error-pill" id="kpi-misses">Fuera (0): 0</span>
+          </div>
+          <div class="coverage-bar-track">
+            <div class="coverage-bar-fill" id="kpi-bar-fill" style="width: 0%;"></div>
+            <div class="coverage-target-tick" id="kpi-target-tick" style="left: 95%;" title="Nivel de confianza teórico"></div>
+          </div>
+        </div>
+
+        <div class="score-card score-prop" id="mud-status-card">
+          <div class="score-label">Media real de diferencias (\(\mu_D\))</div>
+          <div class="score-main">
+            <strong id="kpi-mud">🔒 Oculta</strong>
+            <span class="score-tag" id="kpi-mud-sub">Extrae una muestra primero</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- BARRA DE CONTROLES -->
+      <div class="control-bar">
+        <div class="control-row-left">
+          <div class="control-group">
+            <span class="ctrl-label">Confianza / \(\alpha\):</span>
+            <div class="pill-group" id="conf-pills">
+              <button type="button" class="pill-btn" data-conf="0.90">90 % (α=0,10)</button>
+              <button type="button" class="pill-btn active" data-conf="0.95">95 % (α=0,05)</button>
+              <button type="button" class="pill-btn" data-conf="0.99">99 % (α=0,01)</button>
+            </div>
+          </div>
+
+          <div class="control-group">
+            <span class="ctrl-label">Contraste / IC:</span>
+            <div class="pill-group" id="tail-pills">
+              <button type="button" class="pill-btn" data-tail="two">Bilateral (\(\mu_D \neq 0\))</button>
+              <button type="button" class="pill-btn active" data-tail="right">Cola der. (\(\mu_D > 0\))</button>
+              <button type="button" class="pill-btn" data-tail="left">Cola izq. (\(\mu_D < 0\))</button>
+            </div>
+          </div>
+
+          <div class="control-group">
+            <span class="ctrl-label"><em>n</em> =</span>
+            <input type="number" id="input-n" class="input-n-num" min="5" max="300" step="1" value="30" aria-label="Tamaño de muestra de participantes">
+            <div class="pill-group" id="n-quick-pills">
+              <button type="button" class="pill-btn" data-npill="15">15</button>
+              <button type="button" class="pill-btn active" data-npill="30">30 (clase)</button>
+              <button type="button" class="pill-btn" data-npill="50">50</button>
+              <button type="button" class="pill-btn" data-npill="100">100</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="control-actions">
+          <button type="button" class="btn btn-step1" id="btn-draw">
+            🧠 1. Evaluar muestra (n = 30)
+          </button>
+          <button type="button" class="btn btn-step2" id="btn-verify" disabled>
+            🔍 2. Verificar \(\mu_D\) real
+          </button>
+          <button type="button" class="btn btn-fast" id="btn-quick-one" title="Muestrea y verifica al instante">
+            ⚡ +1 Muestra
+          </button>
+          <button type="button" class="btn btn-ghost" id="btn-quick-five" title="Simular 5 muestras secuencialmente">
+            +5
+          </button>
+          <button type="button" class="btn btn-ghost" id="btn-quick-twenty" title="Simular 20 muestras secuencialmente">
+            +20
+          </button>
+          <div class="scenario-controls">
+            <select id="select-scenario" class="scenario-select" aria-label="Escenario poblacional">
+              <option value="effective">Escenario: Programa reduce estrés (μD ≈ +1,5)</option>
+              <option value="null">Escenario: Sin efecto real (H₀ cierta: μD = 0)</option>
+              <option value="random">Escenario: Aleatorio 🔒</option>
+            </select>
+            <button type="button" class="btn btn-reset" id="btn-new-pop" title="Generar nueva población con μD oculta">
+              🔄 Nueva población 🔒
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- TARJETA PRINCIPAL: INTERVALO Y CONTRASTE ACTUAL -->
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <h2 id="current-sample-title">Ficha de la Muestra Apareada (\(D_i = X_i - Y_i\))</h2>
+            <p class="card-sub" id="current-sample-status">Extrae una muestra de participantes antes y después del programa para estimar \(\mu_D\) y contrastar \(H_0\).</p>
+          </div>
+          <div class="header-tools">
+            <div id="test-badge" class="tie-pill hidden"></div>
+            <div id="verdict-badge" class="verdict-badge hidden"></div>
+          </div>
+        </div>
+
+        <div class="svg-wrap">
+          <svg id="svg-current-ci" viewBox="0 0 860 215" role="img" aria-label="Intervalo de confianza actual para la media de diferencias"></svg>
+        </div>
+
+        <!-- CONCLUSIÓN -->
+        <div class="conclusion-box" id="conclusion-box">
+          <span class="conclusion-icon">📋</span>
+          <div id="conclusion-text">
+            Aún no se ha evaluado ninguna muestra. Pulsa <strong>«1. Evaluar muestra»</strong> para medir el estrés antes (\(X_i\)) y después (\(Y_i\)) y calcular \(D_i = X_i - Y_i\).
+          </div>
+        </div>
+
+        <!-- ESTADÍSTICOS CLAVE -->
+        <div class="mini-stats" id="sample-stats-strip">
+          <div class="mini-stat mini-stat-c1">
+            <div class="mini-label">Media Antes (\(\bar{X}\))</div>
+            <strong id="st-mx">—</strong>
+          </div>
+          <div class="mini-stat mini-stat-c2">
+            <div class="mini-label">Media Después (\(\bar{Y}\))</div>
+            <strong id="st-my">—</strong>
+          </div>
+          <div class="mini-stat">
+            <div class="mini-label">Media Dif. (\(\bar{D}\))</div>
+            <strong id="st-md">—</strong>
+          </div>
+          <div class="mini-stat">
+            <div class="mini-label">Desv. / Error (\(S_D\) · \(SE\))</div>
+            <strong id="st-sd">—</strong>
+          </div>
+          <div class="mini-stat">
+            <div class="mini-label">\(t_{\text{obs}}\) · valor-\(p\)</div>
+            <strong id="st-tobs">—</strong>
+          </div>
+          <div class="mini-stat mini-stat-ci">
+            <div class="mini-label">IC para \(\mu_D\)</div>
+            <strong id="st-ci">—</strong>
+          </div>
+        </div>
+
+        <!-- FÓRMULAS PASO A PASO CON KATEX -->
+        <details class="formula-drawer" open>
+          <summary>📐 Fórmulas y cálculo paso a paso (Distribución \(t\) de Student · \(gl = n - 1\))</summary>
+          <div class="formula-content">
+            <div class="formula-grid">
+              <div class="formula-item">
+                <div class="formula-label">1. Media y varianza de diferencias</div>
+                <div class="formula-math">\[\bar{D}=\frac{\sum D_i}{n},\quad S_D^2=\frac{\sum D_i^2 - n\bar{D}^2}{n-1}\]</div>
+              </div>
+              <div class="formula-item">
+                <div class="formula-label">2. Error típico y estadístico \(t\)</div>
+                <div class="formula-math">\[SE=\frac{S_D}{\sqrt{n}},\quad t_{\text{obs}}=\frac{\bar{D}-0}{SE}\sim t_{n-1}\]</div>
+              </div>
+              <div class="formula-item">
+                <div class="formula-label" id="formula-interval-label">3. Intervalo de confianza (Bilateral)</div>
+                <div class="formula-math" id="formula-interval-math">\[IC_{1-\alpha}=\bar{D}\pm t_{1-\alpha/2;\,n-1}\cdot\frac{S_D}{\sqrt{n}}\]</div>
+              </div>
+            </div>
+            <div class="formula-substituted" id="formula-substituted-text">
+              Extrae una muestra para ver la sustitución numérica exacta.
+            </div>
+          </div>
+        </details>
+      </div>
+
+      <!-- DOS COLUMNAS: HISTORIAL + PARES ANTES/DESPUÉS -->
+      <div class="two-col">
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h2>Historial de Muestras (1 = Acierto · 0 = Fuera)</h2>
+              <p class="card-sub" id="history-reject-summary">Rechazos de \(H_0\): 0 / 0</p>
+            </div>
+            <button type="button" class="chip-toggle" id="btn-clear-history">Limpiar</button>
+          </div>
+
+          <div class="svg-wrap history-svg-wrap" id="history-container">
+            <svg id="svg-history" viewBox="0 0 500 220" role="img" aria-label="Historial de intervalos de confianza para media de diferencias"></svg>
+          </div>
+
+          <div class="legend-inline">
+            <span><i class="dot dot-hit"></i> <strong>1:</strong> contiene \(\mu_D\) real</span>
+            <span><i class="dot dot-miss"></i> <strong>0:</strong> fuera</span>
+            <span><i class="dot dot-ref0"></i> <strong>0:</strong> sin cambio (\(\mu_D=0\))</span>
+            <span class="hint-click">💡 Clic en cualquier fila</span>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <h2 id="pairs-title">Participantes Apareados (\(X_i \to Y_i \Rightarrow D_i\))</h2>
+            <span class="scale-pill" id="pairs-tally-pill">Bajó / Igual / Subió</span>
+          </div>
+
+          <div class="svg-wrap mini-strip-svg-wrap">
+            <svg id="svg-paired-lines" viewBox="0 0 520 132" role="img" aria-label="Evolución antes y después de cada participante"></svg>
+          </div>
+
+          <div class="pairs-grid" id="pairs-grid">
+            <div class="empty-state">Sin participantes evaluados aún</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==========================================
+         VISTA 2: DISTRIBUCIÓN t DE STUDENT
+         ========================================== -->
+    <section id="view-tdist" class="view">
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <h2>Distribución \(t\) de Student (\(gl = n - 1\))</h2>
+            <p class="card-sub">Bajo \(H_0\) (\(\mu_{D,0} = 0\)) y con varianza poblacional desconocida, el estadístico \(t_{\text{obs}} = \bar{D}/(S_D/\sqrt{n})\) sigue una \(t_{n-1}\).</p>
+          </div>
+        </div>
+
+        <div class="bell-controls">
+          <div class="control-group">
+            <span class="ctrl-label">Significación \(\alpha\):</span>
+            <div class="pill-group" id="t-alpha-pills">
+              <button type="button" class="pill-btn" data-talpha="0.10">10 % (IC 90 %)</button>
+              <button type="button" class="pill-btn active" data-talpha="0.05">5 % (IC 95 %)</button>
+              <button type="button" class="pill-btn" data-talpha="0.01">1 % (IC 99 %)</button>
+            </div>
+          </div>
+
+          <div class="control-group">
+            <span class="ctrl-label">Contraste:</span>
+            <div class="pill-group" id="t-tail-pills">
+              <button type="button" class="pill-btn" data-ttail="two">Bilateral</button>
+              <button type="button" class="pill-btn active" data-ttail="right">Cola derecha</button>
+              <button type="button" class="pill-btn" data-ttail="left">Cola izquierda</button>
+            </div>
+          </div>
+
+          <div class="control-group">
+            <span class="ctrl-label">\(gl=\)</span>
+            <input type="number" id="in-t-df" class="input-n-num" min="1" max="300" value="29">
+          </div>
+
+          <label class="check-pill">
+            <input type="checkbox" id="chk-show-normal">
+            <span>〰️ Comparar con Normal \(Z\)</span>
+          </label>
+
+          <label class="check-pill">
+            <input type="checkbox" id="chk-show-sample-t" checked>
+            <span>📍 Ubicar \(t_{\text{obs}}\) actual</span>
+          </label>
+        </div>
+
+        <div class="svg-wrap">
+          <svg id="svg-tdist" viewBox="0 0 860 325" role="img" aria-label="Curva de distribución t de Student"></svg>
+        </div>
+
+        <div class="visual-cards-3">
+          <div class="vcard vcard-green">
+            <div class="vcard-badge">Zona de no rechazo</div>
+            <h3 id="tvc-norej-title">1 − α = 95 %</h3>
+            <p id="tvc-norej-desc">Intervalo compatible con \(H_0\)</p>
+          </div>
+
+          <div class="vcard vcard-red">
+            <div class="vcard-badge">Región crítica (RC)</div>
+            <h3 id="tvc-rej-title">α = 5 %</h3>
+            <p id="tvc-rej-desc">Valores críticos que rechazan \(H_0\)</p>
+          </div>
+
+          <div class="vcard vcard-teal">
+            <div class="vcard-badge">Estadístico y valor-p</div>
+            <h3 id="tvc-obs-title">Sin muestra activa</h3>
+            <p id="tvc-obs-desc">Extrae una muestra en la Pestaña 1 para proyectar \(t_{\text{obs}}\)</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==========================================
+         VISTA 3: INTERPRETACIÓN DEL 0 Y RESUMEN DE FÓRMULAS
+         ========================================== -->
+    <section id="view-guide" class="view">
+      <div class="two-col tie-layout">
+        <div class="card">
+          <div class="card-header">
+            <h2>1. Interpretación del IC para \(\mu_D = \mu_X - \mu_Y\)</h2>
+          </div>
+
+          <div class="compare-stack">
+            <div class="case-card case-pos">
+              <div class="case-head">
+                <span class="case-badge badge-c1">&gt;0</span>
+                <div>
+                  <strong>Todo el intervalo es positivo (\(L_{\text{inf}} > 0\))</strong>
+                  <small>El 0 queda a la izquierda del intervalo</small>
+                </div>
+              </div>
+              <p>Hay evidencia de que el <strong>estrés percibido disminuyó</strong> tras el programa (\(\mu_X > \mu_Y\)). No contempla igualdad de medias.</p>
+            </div>
+
+            <div class="case-card case-tie">
+              <div class="case-head">
+                <span class="case-badge badge-tie">0</span>
+                <div>
+                  <strong>El 0 está dentro del intervalo (\(L_{\text{inf}} \le 0 \le L_{\text{sup}}\))</strong>
+                  <small>Compatible con ausencia de cambio (\(\mu_D = 0\))</small>
+                </div>
+              </div>
+              <p><strong>⚖️ Sin evidencia suficiente:</strong> la diferencia observada en la muestra puede atribuirse a la variabilidad del muestreo.</p>
+            </div>
+
+            <div class="case-card case-neg">
+              <div class="case-head">
+                <span class="case-badge badge-c2">&lt;0</span>
+                <div>
+                  <strong>Todo el intervalo es negativo (\(L_{\text{sup}} < 0\))</strong>
+                  <small>El 0 queda a la derecha del intervalo</small>
+                </div>
+              </div>
+              <p>Hay evidencia de que el <strong>estrés percibido aumentó</strong> después del programa (\(\mu_Y > \mu_X\)).</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <h2>2. Idea clave y resumen de fórmulas</h2>
+          </div>
+
+          <div class="compare-stack">
+            <div class="rule-callout">
+              <strong>Idea fundamental de muestras apareadas:</strong><br>
+              Al restar siempre en el mismo orden \(D_i = X_i - Y_i\), transformamos <strong>dos muestras relacionadas</strong> en <strong>una única muestra de diferencias</strong>. Todo el procedimiento coincide con inferencia para una sola media con \(gl = n - 1\).
+            </div>
+
+            <div class="rule-callout callout-teal">
+              <strong>Cuidado con la causalidad (Paso 11):</strong><br>
+              Rechazar \(H_0\) demuestra una diferencia estadísticamente significativa entre las dos mediciones, pero <strong>por sí solo no prueba causalidad</strong> (sin grupo de control podrían influir el paso del tiempo u otros factores).
+            </div>
+
+            <div class="svg-wrap">
+              <svg id="svg-three-cases" viewBox="0 0 540 190" role="img" aria-label="Esquema visual de los tres casos alrededor de 0"></svg>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==========================================
+         VISTA 4: EJERCICIO DE CLASE (TABLA DE FRECUENCIAS EDITABLE)
+         ========================================== -->
+    <section id="view-classEx" class="view">
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <h2>Ejercicio de Clase Interactivo · Gestión del Estrés (\(n = 30\))</h2>
+            <p class="card-sub">Precargado con la tabla exacta del apunte. Modifica cualquier frecuencia \(f_i\), \(\alpha\) o el tipo de contraste para ver el recálculo completo en vivo.</p>
+          </div>
+          <div class="header-tools">
+            <button type="button" class="chip-toggle" id="btn-reset-class-ex">↺ Restaurar tabla de clase</button>
+          </div>
+        </div>
+
+        <div class="class-ex-layout">
+          <div>
+            <table class="freq-table" id="class-freq-table">
+              <thead>
+                <tr>
+                  <th>\(D_i\)</th>
+                  <th>Frecuencia \(f_i\)</th>
+                  <th>\(D_i f_i\)</th>
+                  <th>\(D_i^2 f_i\)</th>
+                  <th>Interpretación</th>
+                </tr>
+              </thead>
+              <tbody id="class-freq-tbody"></tbody>
+              <tfoot id="class-freq-tfoot"></tfoot>
+            </table>
+
+            <div class="calc-controls-inline">
+              <div class="control-group">
+                <span class="ctrl-label">Significación \(\alpha\):</span>
+                <select id="ex-alpha" class="scenario-select">
+                  <option value="0.10">0,10 (IC 90 %)</option>
+                  <option value="0.05" selected>0,05 (IC 95 %)</option>
+                  <option value="0.01">0,01 (IC 99 %)</option>
+                </select>
+              </div>
+              <div class="control-group">
+                <span class="ctrl-label">Contraste \(H_1\):</span>
+                <select id="ex-tail" class="scenario-select">
+                  <option value="right" selected>Cola derecha (μD &gt; 0)</option>
+                  <option value="two">Bilateral (μD ≠ 0)</option>
+                  <option value="left">Cola izquierda (μD &lt; 0)</option>
+                </select>
+              </div>
+            </div>
+          </div>
+
+          <div class="ex-results-panel" id="ex-results-panel"></div>
+        </div>
+
+        <div class="svg-wrap" style="margin-top: 0.9rem;">
+          <svg id="svg-class-t" viewBox="0 0 860 250" role="img" aria-label="Distribución t de Student del ejercicio de clase"></svg>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==========================================
+         VISTA 5: POBLACIÓN REAL (D = X - Y)
+         ========================================== -->
+    <section id="view-pop" class="view">
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <h2>Población Real: Distribución de Diferencias \(D = X - Y\)</h2>
+            <p class="card-sub">La media poblacional real \(\mu_D\) y su desviación \(\sigma_D\) permanecen ocultas hasta verificar la primera muestra.</p>
+          </div>
+          <div class="pop-badges">
+            <span class="scale-pill">N = 50 000 participantes</span>
+            <span class="scale-pill" id="pop-mud-badge">μD real: 🔒 Oculta</span>
+          </div>
+        </div>
+
+        <div class="svg-wrap">
+          <svg id="svg-population" viewBox="0 0 860 320" role="img" aria-label="Distribución real de diferencias D = X - Y"></svg>
+        </div>
+
+        <div class="legend-inline">
+          <span><i class="dot dot-c1"></i> Distribución poblacional de \(D = X - Y\)</span>
+          <span><i class="dot dot-c2"></i> Media real \(\mu_D\)</span>
+          <span><i class="dot dot-sample"></i> Media de tu muestra actual (\(\bar{D}\))</span>
+        </div>
+      </div>
+    </section>
+  </div>
+</body>
+</html>
